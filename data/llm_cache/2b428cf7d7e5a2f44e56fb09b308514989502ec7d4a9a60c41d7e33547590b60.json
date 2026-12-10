@@ -1,0 +1,5 @@
+{
+  "model": "mistral-small-latest",
+  "prompt": "FOMC statement of 18 Mar 2026, compared with the previous statement.\n\nEdit 1 (REWORDED):\nOLD: Job gains have remained low, and the unemployment rate has shown some signs of stabilization.\nNEW: Job gains have remained low, and the unemployment rate has been little changed in recent months.\n\nEdit 2 (ADDED):\nThe implications of developments in the Middle East for the U.S. economy are uncertain.",
+  "reply": "{\"judgements\": [{\"id\": 1, \"stance\": \"dovish\", \"score\": -1, \"topic\": \"labor\", \"explanation\": \"Softer assessment of labor market conditions, reducing concern about stabilization.\", \"quote\": \"the unemployment rate has been little changed in recent months\"}, {\"id\": 2, \"stance\": \"neutral\", \"score\": 0, \"topic\": \"other\", \"explanation\": \"Standard acknowledgment of geopolitical uncertainty with no direct policy implication.\", \"quote\": \"The implications of developments in the Middle East for the U.S. economy are uncertain.\"}]}"
+}

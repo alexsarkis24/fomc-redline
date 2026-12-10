@@ -3,8 +3,9 @@ import re
 
 from bs4 import BeautifulSoup
 
-# The statement ends where the vote, media contact or implementation note begins.
-STOP_PREFIXES = ("Voting for", "For media inquiries", "Implementation Note")
+# The statement ends where the vote list ("Voting for..." or "Voting against..."),
+# media contact or implementation note begins.
+STOP_PREFIXES = ("Voting", "For media inquiries", "Implementation Note")
 
 # Abbreviations whose full stop must not end a sentence.
 ABBREVIATIONS = ["U.S."]

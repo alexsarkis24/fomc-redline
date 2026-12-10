@@ -1,0 +1,5 @@
+{
+  "model": "mistral-small-latest",
+  "prompt": "FOMC statement of 20 Mar 2024, compared with the previous statement.\n\nEdit 1 (REWORDED):\nOLD: Job gains have moderated since early last year but remain strong, and the unemployment rate has remained low.\nNEW: Job gains have remained strong, and the unemployment rate has remained low.",
+  "reply": "{\"judgements\": [{\"id\": 1, \"stance\": \"mildly hawkish\", \"score\": 1, \"topic\": \"labor\", \"explanation\": \"Removal of 'have moderated since early last year' signals less concern about labor market cooling.\", \"quote\": \"Job gains have remained strong, and the unemployment rate has remained low.\"}]}"
+}
