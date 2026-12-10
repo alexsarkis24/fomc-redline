@@ -13,6 +13,9 @@ FOMC statements are short and most of the text repeats from one meeting to the n
 - **Market check.** The 2-year Treasury yield move on statement day, in basis points, and whether its sign matches the net score.
 - **Timeline.** Net score per meeting above the 2-year yield, on the same date axis, plus a scatter of score against the statement-day move.
 - **Memo.** A Markdown memo for the selected meeting, ready to paste into a note or email.
+- **New meetings.** "Check for new meetings" in the sidebar downloads the calendar and yields again. Opening a new meeting scores it with one API call.
+
+Colour coding is the same everywhere: crimson for hawkish (and a rising yield), green for dovish (and a falling yield), slate for neutral. Colour is never the only cue: tags carry text labels and the redline uses strikethrough and underline, so it still reads in greyscale or for colour-blind readers.
 
 ## Screenshots
 
@@ -81,7 +84,7 @@ flowchart LR
 | `src/pipeline.py` | Runs one meeting end to end, builds the timeline and writes the memo. |
 | `app.py` | Streamlit interface. |
 | `scripts/build_all.py` | Scores every meeting and prints the sanity check. |
-| `tests/` | 40 tests: parsing, sentence splitting, diff, LLM output parsing and clamping, quote check, retries and auth errors (with a fake HTTP response), yield moves, net score, memo. |
+| `tests/` | 42 tests: parsing, sentence splitting, diff, LLM output parsing and clamping, quote check, retries and auth errors (with a fake HTTP response), yield moves, net score, memo, and a smoke test that renders the whole app offline with Streamlit's `AppTest`. |
 
 ## Design choices
 

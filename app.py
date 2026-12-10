@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 from src.diff import word_redline
 from src.market import sign_agreement
+from src.fetch import get_dgs2_csv
 from src.pipeline import analyze_meeting, build_timeline, meeting_memo, meeting_pairs, pretty_date
 
 HAWKISH = "#9f1239"  # crimson
@@ -27,6 +28,9 @@ CSS = f"""
 .evidence {{ border-left: 3px solid {NAVY}; background: #f5f7fa; padding: 6px 12px;
              margin: 6px 0 4px 0; color: #1f2933; }}
 .check {{ color: {NEUTRAL}; font-size: 0.8rem; font-style: italic; }}
+.card {{ border: 1px solid #e4e7eb; border-radius: 6px; padding: 10px 14px; min-height: 128px; }}
+.card .label {{ color: #52606d; font-size: 0.85rem; }}
+.card .value {{ font-size: 1.9rem; font-weight: 600; line-height: 1.3; }}
 .redline p {{ margin: 0 0 8px 0; line-height: 1.55; }}
 .redline .same {{ color: #52606d; }}
 .redline del {{ color: {HAWKISH}; background: #fdf2f4; }}
@@ -65,6 +69,21 @@ def stance_label(score):
     return "neutral"
 
 
+def direction_colour(value):
+    """Up = hawkish colour, down = dovish colour, zero or missing = neutral.
+
+    Used for both the score and the yield move: a rising 2y yield is a hawkish reaction.
+    """
+    if value is None or value == 0:
+        return NEUTRAL
+    return HAWKISH if value > 0 else DOVISH
+
+
+def card(label, value, colour="#1f2933", note=""):
+    return (f'<div class="card"><div class="label">{html.escape(label)}</div>'
+            f'<div class="value" style="color:{colour}">{html.escape(value)}</div>{note}</div>')
+
+
 def redline_html(rows):
     """Removed text struck through in crimson, added text underlined in green."""
     parts = []
@@ -97,7 +116,9 @@ def changes_table(edits):
             "Checks": "; ".join(judgement.get("problems", [])) or "ok",
         })
     table = pd.DataFrame(records)
-    return table.style.map(lambda s: f"color: {STANCE_COLOURS.get(s, NEUTRAL)}", subset=["Stance"])
+    styled = table.style.map(lambda s: f"color: {STANCE_COLOURS.get(s, NEUTRAL)}", subset=["Stance"])
+    styled = styled.map(lambda v: f"color: {direction_colour(None if pd.isna(v) else v)}", subset=["Score"])
+    return styled.format({"Score": lambda v: "" if pd.isna(v) else f"{int(v):+d}" if v else "0"})
 
 
 def evidence_cards(edits):
@@ -185,6 +206,12 @@ with st.sidebar:
     st.caption("Mistral key found." if API_KEY else
                "No MISTRAL_API_KEY: showing cached scores only. New meetings will show the redline without scores.")
     st.caption("Statements: federalreserve.gov. Yields: FRED series DGS2. Scores: mistral-small-latest.")
+    if st.button("Check for new meetings", help="Download the FOMC calendar and the 2y yield again."):
+        with st.spinner("Downloading..."):
+            meeting_pairs(refresh=True)
+            get_dgs2_csv(refresh=True)
+        st.cache_data.clear()
+        st.rerun()
 
 result = analyze_meeting(date, previous, API_KEY)
 if result["llm_error"]:
@@ -196,10 +223,14 @@ if net not in (None, 0) and move not in (None, 0):
     agreed = "Yes" if (net > 0) == (move > 0) else "No"
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Net wording score (+ = hawkish)", f"{net:+d} {stance_label(net)}" if net is not None else "n/a")
-c2.metric("2y yield, statement day", f"{move:+.1f} bp" if move is not None else "n/a")
-c3.metric("Changed sentences", len(result["edits"]))
-c4.metric("Market agreed with sign", agreed)
+net_text = f"{net:+d}" if net is not None else "n/a"
+c1.markdown(card("Net wording score", net_text, direction_colour(net),
+                 tag(stance_label(net), direction_colour(net))), unsafe_allow_html=True)
+c2.markdown(card("2y yield, statement day", f"{move:+.1f} bp" if move is not None else "n/a",
+                 direction_colour(move)), unsafe_allow_html=True)
+c3.markdown(card("Changed sentences", str(len(result["edits"]))), unsafe_allow_html=True)
+c4.markdown(card("Market agreed with sign", agreed, NAVY if agreed == "Yes" else NEUTRAL), unsafe_allow_html=True)
+st.write("")
 
 redline_tab, changes_tab, timeline_tab = st.tabs(["Redline", "Changes and evidence", "Timeline"])
 
@@ -221,6 +252,10 @@ with changes_tab:
 
 with timeline_tab:
     timeline = load_timeline()
+    row = timeline[timeline["date"] == pd.Timestamp(date)]
+    if net is not None and not row.empty and pd.isna(row["net_score"].iloc[0]):
+        load_timeline.clear()  # this meeting was scored just now
+        timeline = load_timeline()
     scores_chart, yields_chart = timeline_charts(timeline)
     st.altair_chart(scores_chart, width="stretch")
     st.altair_chart(yields_chart, width="stretch")
